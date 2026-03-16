@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スキルツリー | RPG風スキル管理</title>
+  <meta name="description" content="自分のスキルをRPGのスキルツリー形式で管理・可視化。AIが独自のスキルツリーを自動生成。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ヘッダーオーバーレイ -->
+    <header class="header">
+      <div class="header-left">
+        <span class="logo">🌟</span>
+        <h1 class="app-title">スキルツリー</h1>
+      </div>
+      <div class="header-right">
+        <button class="tool-btn" id="btn-add" title="スキル追加">➕</button>
+        <button class="tool-btn" id="btn-ai" title="AI自動生成">🤖</button>
+        <button class="tool-btn" id="btn-stats" title="統計">📊</button>
+        <button class="tool-btn" id="btn-settings" title="設定">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Canvasエリア -->
+    <canvas id="tree-canvas"></canvas>
+
+    <!-- 操作ヒント -->
+    <div class="hint" id="hint">ドラッグで移動 / ホイールでズーム / ノードをクリック</div>
+
+    <!-- スキル詳細パネル -->
+    <div class="detail-panel hidden" id="detail-panel">
+      <button class="panel-close" id="panel-close">✕</button>
+      <div id="panel-content"></div>
+    </div>
+
+    <!-- ノード追加/編集モーダル -->
+    <div class="modal-overlay hidden" id="edit-modal">
+      <div class="modal">
+        <h2 id="edit-modal-title">➕ スキル追加</h2>
+        <div class="form-group">
+          <label>スキル名</label>
+          <input type="text" class="form-input" id="form-name" placeholder="例: JavaScript" />
+        </div>
+        <div class="form-group">
+          <label>カテゴリ</label>
+          <select class="form-select" id="form-category">
+            <option value="tech">💻 技術</option>
+            <option value="language">🌐 言語</option>
+            <option value="cert">📜 資格</option>
+            <option value="business">💼 ビジネス</option>
+            <option value="creative">🎨 クリエイティブ</option>
+            <option value="physical">💪 体力</option>
+            <option value="culture">📚 教養</option>
+            <option value="other">⭐ その他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>レベル</label>
+          <div class="star-rating" id="form-level">
+            <span class="star active" data-lv="1">★</span>
+            <span class="star" data-lv="2">★</span>
+            <span class="star" data-lv="3">★</span>
+            <span class="star" data-lv="4">★</span>
+            <span class="star" data-lv="5">★</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>親スキル</label>
+          <select class="form-select" id="form-parent">
+            <option value="">なし (ルートノード)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>メモ</label>
+          <textarea class="form-textarea" id="form-memo" placeholder="学習メモや目標..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="edit-cancel">キャンセル</button>
+          <button class="modal-btn save" id="edit-save">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI生成モーダル -->
+    <div class="modal-overlay hidden" id="ai-modal">
+      <div class="modal">
+        <h2>🤖 AIスキルツリー生成</h2>
+        <p class="modal-desc">あなたの情報を入力すると、AIが独自のスキルツリーを自動生成します</p>
+        <div class="form-group">
+          <label>職種 / 専門分野</label>
+          <input type="text" class="form-input" id="ai-job" placeholder="例: Webエンジニア" />
+        </div>
+        <div class="form-group">
+          <label>持っている資格 (カンマ区切り)</label>
+          <input type="text" class="form-input" id="ai-certs" placeholder="例: 基本情報技術者, TOEIC 800" />
+        </div>
+        <div class="form-group">
+          <label>経験やスキル</label>
+          <textarea class="form-textarea" id="ai-experience" placeholder="例: React歴2年、Python使える、チームリーダー経験あり..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>今後伸ばしたい方向性</label>
+          <textarea class="form-textarea" id="ai-future" placeholder="例: AIエンジニアを目指したい、マネジメントも学びたい..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>生成モード</label>
+          <div class="gen-mode-pills" id="ai-mode">
+            <button class="gen-pill active" data-mode="new">新規作成</button>
+            <button class="gen-pill" data-mode="add">既存に追加</button>
+          </div>
+        </div>
+        <div class="ai-loading hidden" id="ai-loading">
+          <div class="spinner"></div>
+          <span>AIがスキルツリーを生成中...</span>
+        </div>
+        <div class="ai-error hidden" id="ai-error"></div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="ai-cancel">キャンセル</button>
+          <button class="modal-btn save" id="ai-generate">✨ 生成する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 統計モーダル -->
+    <div class="modal-overlay hidden" id="stats-modal">
+      <div class="modal">
+        <h2>📊 統計</h2>
+        <div class="stats-cards" id="stats-cards"></div>
+        <div class="stats-chart-area">
+          <h3>カテゴリ別スキル数</h3>
+          <canvas id="stats-chart" width="480" height="200"></canvas>
+        </div>
+        <div id="max-skills"></div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="stats-close">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設定モーダル -->
+    <div class="modal-overlay hidden" id="settings-modal">
+      <div class="modal">
+        <h2>⚙️ 設定</h2>
+        <div class="form-group">
+          <label>Gemini APIキー</label>
+          <input type="password" class="form-input" id="settings-api-key" placeholder="APIキーを入力..." />
+          <a class="api-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">→ Google AI Studioでキーを取得</a>
+        </div>
+        <div class="form-group">
+          <label>データ管理</label>
+          <button class="danger-btn" id="reset-tree">🗑 ツリーをリセット</button>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="settings-cancel">キャンセル</button>
+          <button class="modal-btn save" id="settings-save">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="ai-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
